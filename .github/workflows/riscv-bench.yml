@@ -1,0 +1,39 @@
+name: riscv-bench
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  # Functional pre-flight: build + synthesize on EMULATED riscv64 (QEMU).
+  # Proves the vocoder builds & runs on RISC-V before we ask anyone with hardware.
+  # (Emulated timing is meaningless, so this only checks correctness.)
+  emulated-functional:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build + run on emulated riscv64
+        uses: uraimo/run-on-arch-action@v2
+        with:
+          arch: riscv64
+          distro: ubuntu22.04
+          githubToken: ${{ github.token }}
+          install: |
+            apt-get update -q
+            apt-get install -y cmake git build-essential curl ca-certificates
+          run: |
+            BENCH_FUNC_ONLY=1 bash bench.sh
+
+  # Real RVV-1.0 silicon via RISE's free RISC-V GitHub runners (e.g. BPI-F3 / SpacemiT K1).
+  # Enroll this repo with the RISE project, then set the runner label and flip `if:` to true.
+  # Docs: https://riseproject.dev/  (RISE RISC-V GitHub runners).
+  native-rvv:
+    if: ${{ false }}            # <-- set true after RISE enrollment + correct runner label
+    runs-on: [self-hosted, riscv64]
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build + benchmark on native RVV-1.0
+        run: bash bench.sh
